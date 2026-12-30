@@ -56,7 +56,7 @@ pub fn prepare() {
     }
 }
 
-fn folder() -> PathBuf {
+pub fn folder() -> PathBuf {
     std::env::var_os("SCRIPT_CONFIG").map(PathBuf::from).unwrap_or_else(|| theme::home().join(".config").join("script"))
 }
 pub fn settings_file() -> PathBuf {
@@ -69,6 +69,8 @@ pub struct Settings {
     pub zoom: i32,
     /// Colours text that comes without any.
     pub colour_plain: bool,
+    /// Once a day, at the start.
+    pub look_for_updates: bool,
 }
 
 impl Settings {
@@ -78,6 +80,7 @@ impl Settings {
             shell: j.get("shell").str().unwrap_or("powershell").to_owned(),
             zoom: j.get("zoom").float().unwrap_or(0.0).clamp(-8.0, 40.0) as i32,
             colour_plain: j.get("colour_plain_text").bool().unwrap_or(true),
+            look_for_updates: j.get("look_for_updates").bool().unwrap_or(true),
         }
     }
     pub fn save(&self) {
@@ -85,6 +88,7 @@ impl Settings {
         j.set(&["shell"], self.shell.as_str().into());
         j.set(&["zoom"], (self.zoom as f64).into());
         j.set(&["colour_plain_text"], self.colour_plain.into());
+        j.set(&["look_for_updates"], self.look_for_updates.into());
         let _ = theme::write(&settings_file(), &j.pretty());
     }
 }
@@ -99,9 +103,10 @@ pub fn start_dir(arg: Option<&str>) -> PathBuf {
             return d.to_owned();
         }
     }
+    let own = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.to_owned()));
     let windows = std::env::var("SystemRoot").unwrap_or_default().to_lowercase();
     // Nor in the folder of the program that started this one.
-    std::env::current_dir().ok().filter(|d| !d.to_string_lossy().to_lowercase().starts_with(&windows) && !d.ends_with("target\\release")).unwrap_or_else(theme::home)
+    std::env::current_dir().ok().filter(|d| !d.to_string_lossy().to_lowercase().starts_with(&windows) && Some(d) != own.as_ref() && !d.ends_with("target\\release")).unwrap_or_else(theme::home)
 }
 
 #[cfg(test)]

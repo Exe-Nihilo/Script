@@ -39,9 +39,26 @@ that has no colours of its own gets some for errors, warnings, numbers, paths,
 addresses and quotes ("Colour plain text" in the menu).
 
 Settings are in `~/.config/script/config.json`: `shell` (powershell, pwsh, cmd,
-bash or wsl), `zoom`, `colour_plain_text`. Not there yet: searching the output,
+bash or wsl), `zoom`, `colour_plain_text`, `look_for_updates`. Not there yet: searching the output,
 split views, and pictures. Lines and blocks are drawn by Script itself, so
 frames have no gaps; the console behind it is the one built into Windows.
+
+## Updates
+
+Once a day, when it starts, Script looks for a newer release on GitHub and says so.
+"Update to ..." in the menu downloads it, checks its signature and puts it in place;
+open windows go on, and new ones are the new version. "Look once a day" in the menu
+(`look_for_updates`) turns the looking off. A Script built from source is left alone
+and doesn't have these lines in its menu.
+
+To make a release:
+
+1. Raise the version in `Cargo.toml`, commit it, and push it with a tag of the same
+   version: `git tag v0.2.0`, then `git push origin master v0.2.0`.
+2. GitHub tests and builds it and makes a draft under Releases. Download
+   `script.exe` from there.
+3. `.\release.ps1 <the download>` signs it and writes `update.txt` next to it.
+4. Add `update.txt` to the draft and publish it.
 
 ## Tests
 

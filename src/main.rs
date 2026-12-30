@@ -8,6 +8,7 @@ mod colour;
 mod draw;
 mod pty;
 mod shell;
+mod updates;
 mod vt;
 
 use kit::{
@@ -96,6 +97,8 @@ enum Cmd {
     Files,
     ColourPlain,
     SettingsFile,
+    Update,
+    LookDaily,
     Follow(String),
     CopyText(String),
 }
@@ -189,6 +192,7 @@ struct App {
     canvas: Canvas,
     live: Live,
     set: Settings,
+    updates: update::Updates,
     shells: Vec<Shell>,
     tabs: Vec<Tab>,
     tab: usize,
@@ -458,6 +462,7 @@ impl App {
             canvas: Canvas::new(1, 1),
             live: Live::start(store),
             set: Settings::load(),
+            updates: updates::new(shell::folder()),
             shells: shell::all(),
             tabs: vec![],
             tab: 0,
@@ -498,6 +503,7 @@ impl App {
         a.restyle();
         let first = a.shells.iter().position(|s| s.id == a.set.shell).or_else(|| a.shells.iter().position(|s| s.id == "powershell")).unwrap_or(0);
         a.add_tab(first, start);
+        a.updates.start(a.set.look_for_updates);
         a
     }
 
@@ -778,6 +784,11 @@ impl App {
                 self.set.colour_plain ^= true;
                 self.set.save();
             }
+            Cmd::Update => self.update(),
+            Cmd::LookDaily => {
+                self.set.look_for_updates ^= true;
+                self.set.save();
+            }
             Cmd::SettingsFile => {
                 self.set.save();
                 let file = shell::settings_file();
@@ -888,6 +899,7 @@ impl App {
         add("\u{E8B7}", "Show the folder", "", Cmd::Files);
         add("\u{E790}", "Colour plain text", if self.set.colour_plain { "on" } else { "off" }, Cmd::ColourPlain);
         add("\u{E713}", "Settings file", "", Cmd::SettingsFile);
+        m.extend(self.update_items());
         self.popup(at.unwrap_or_else(cursor), m);
     }
 
@@ -1313,6 +1325,7 @@ impl App {
         if self.selecting && (self.mouse.y < self.area.t || self.mouse.y >= self.area.b) {
             self.moved(self.mouse.x, self.mouse.y);
         }
+        self.poll_updates();
         self.steps();
     }
 
@@ -1364,6 +1377,7 @@ impl App {
                 "clear" => self.run(Cmd::Clear),
                 "maximise" => self.run(Cmd::Maximise),
                 "colour" => self.run(Cmd::ColourPlain),
+                "update" => self.run(Cmd::Update),
                 // Everything in the tab as text, and what is selected.
                 "dump" => {
                     let t = &self.tabs[self.tab];

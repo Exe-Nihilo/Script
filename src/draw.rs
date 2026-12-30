@@ -384,6 +384,9 @@ impl App {
             let places = window_buttons(&c, &t, s, Rect { b: bar, ..all }, bar / 2, whole, hot);
             hits.extend(places.into_iter().zip(ends.map(Hit::Do)));
             button(&c, &mut hits, Rect::new(px(4.0), 0, bar, bar), "\u{E700}", Hit::Do(Cmd::Menu));
+            if matches!(self.updates.state, update::State::Found(_)) {
+                c.fill(Rect::new(px(4.0) + bar - px(11.0), px(6.0), px(6.0), px(6.0)), px(3.0) as f32, t.accent, 1.0);
+            }
         }
         let n = self.tabs.len() as i32;
         let room = Rect { l: px(4.0) + bar, t: 0, r: all.r - side, b: bar };
