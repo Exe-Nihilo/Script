@@ -2,7 +2,7 @@
 
 use super::{App, Cmd, Hit, SOLID, STRIP, colour, vt, vt::Color};
 use kit::{
-    gfx::{Align, Canvas, GLYPHS, panel},
+    gfx::{Align, Canvas, GLYPHS, panel, window_buttons},
     win::*,
 };
 use std::{collections::HashMap, rc::Rc};
@@ -368,21 +368,21 @@ impl App {
         let bar = STRIP.get();
         let button = |c: &Canvas, hits: &mut Vec<(Rect, Hit)>, r: Rect, g: &str, h: Hit| {
             let hot = hover.as_ref() == Some(&h);
-            let red = hot && matches!(h, Hit::Do(Cmd::Close));
             if hot {
-                c.fill(r.shrink(px(3.0)), small, if red { t.ansi[1] } else { over.0 }, if red { 0.16 } else { over.1 });
+                c.fill(r.shrink(px(3.0)), small, over.0, over.1);
             }
-            c.text(r, Align::Center, GLYPHS, glyph, if red { t.ansi[1] } else if hot { t.fg } else { t.quiet() }, g);
+            c.text(r, Align::Center, GLYPHS, glyph, if hot { t.fg } else { t.quiet() }, g);
             hits.push((r, h));
         };
-        let side = bar * 3 + px(4.0);
+        // SAFETY: a plain query.
+        let whole = unsafe { IsZoomed(self.w) } != 0;
+        let side = px(if whole { 46.0 * 3.0 } else { 30.0 * 3.0 + 6.0 });
         let shown = self.on_strip || self.popup.is_some();
         if shown {
-            // SAFETY: a plain query.
-            let max = if unsafe { IsZoomed(self.w) } != 0 { "\u{E923}" } else { "\u{E922}" };
-            for (i, (g, cmd)) in [("\u{E8BB}", Cmd::Close), (max, Cmd::Maximise), ("\u{E921}", Cmd::Minimise)].into_iter().enumerate() {
-                button(&c, &mut hits, Rect::new(all.r - px(4.0) - bar * (i as i32 + 1), 0, bar, bar), g, Hit::Do(cmd));
-            }
+            let ends = [Cmd::Close, Cmd::Maximise, Cmd::Minimise];
+            let hot = ends.iter().position(|e| hover == Some(Hit::Do(e.clone())));
+            let places = window_buttons(&c, &t, s, Rect { b: bar, ..all }, bar / 2, whole, hot);
+            hits.extend(places.into_iter().zip(ends.map(Hit::Do)));
             button(&c, &mut hits, Rect::new(px(4.0), 0, bar, bar), "\u{E700}", Hit::Do(Cmd::Menu));
         }
         let n = self.tabs.len() as i32;
