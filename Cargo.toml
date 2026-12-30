@@ -4,10 +4,10 @@ version = "0.1.0"
 edition = "2024"
 
 # Policy: no third-party libraries. These are our own, from the Sanctum
-# repository, which has to be in a folder next to this one.
+# and common repositories, which have to be in folders next to this one.
 [dependencies]
 kit = { path = "../Sanctum/kit" }
-theme = { path = "../Sanctum/theme" }
+theme = { path = "../common/theme" }
 
 [build-dependencies]
 icon = { path = "../Sanctum/icon" }
