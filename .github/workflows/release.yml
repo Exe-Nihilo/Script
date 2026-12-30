@@ -1,0 +1,49 @@
+# A tag such as v0.2.0 is tested, built and put into a draft of a release, which
+# nobody else sees. release.ps1 signs it; then it can be published by hand.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.ref_name }}
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      # Puts Microsoft's runtime into the program, as not every computer has it.
+      RUSTFLAGS: -C target-feature=+crt-static
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Get the code
+        run: |
+          git clone --depth 1 --branch "$TAG" "https://github.com/$REPO.git" Script
+          git clone --depth 1 "https://github.com/$OWNER/common.git" common
+      - name: Compare the tag with the version
+        working-directory: Script
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1 | tr -d '\r')
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The tag is $TAG, but Cargo.toml says $version"
+            exit 1
+          fi
+      - name: Test
+        working-directory: Script
+        run: |
+          rustup update stable --no-self-update
+          cargo test --locked
+      - name: Build
+        working-directory: Script
+        run: cargo build --release --locked
+      - name: Draft the release
+        working-directory: Script
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" target/release/script.exe --repo "$REPO" --verify-tag --draft --title "Script ${TAG#v}" --notes "For Windows 10 and 11. Download script.exe and put it in a folder, next to our other programs if you have them."
