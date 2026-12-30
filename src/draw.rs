@@ -357,7 +357,7 @@ impl App {
             let at = track.t + ((track.h() - tall) as f32 * (lines - tab.back) as f32 / lines as f32) as i32;
             let hot = self.holds.is_some() || matches!(hover, Some(Hit::Thumb));
             let w = if hot { px(6.0) } else { px(3.0) };
-            c.fill(Rect::new(all.r - px(3.0) - w, at, w, tall), w as f32 / 2.0, if hot { t.accent } else { t.quiet() }, if hot { 0.9 } else { 0.5 });
+            c.fill(Rect::new(all.r - px(3.0) - w, at, w, tall), w as f32 / 2.0, t.accent, if hot { 0.75 } else { 0.35 });
             self.thumb = Rect::new(track.l, at, track.w(), tall);
             hits.push((track, Hit::Thumb));
         } else {
