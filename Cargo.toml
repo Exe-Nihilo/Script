@@ -3,14 +3,14 @@ name = "script"
 version = "0.1.0"
 edition = "2024"
 
-# Policy: no third-party libraries. These are our own, from the Sanctum
-# and common repositories, which have to be in folders next to this one.
+# Policy: no third-party libraries. These are our own, from the "common"
+# repository, which has to be in a folder next to this one.
 [dependencies]
-kit = { path = "../Sanctum/kit" }
+kit = { path = "../common/kit" }
 theme = { path = "../common/theme" }
 
 [build-dependencies]
-icon = { path = "../Sanctum/icon" }
+icon = { path = "../common/icon" }
 
 [profile.release]
 debug = 1
